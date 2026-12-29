@@ -153,7 +153,7 @@ function title(){
  mode='title';
  const b=[[S.t?'CONTINUAR NOSSA AVENTURA':'COMEÇAR NOSSA AVENTURA',begin,'go']];
  if(S.t)b.push(['Reiniciar progresso',()=>confirmReset(title)]);
- show('<h1>NOSSO<br>UNIVERSO</h1><p>Uma pequena aventura por tudo aquilo que torna nosso universo especial.</p><div style="height:22vh"></div><small>Criado por Gabriel para Nicoly</small>',b,false);
+ show('<h1>NOSSO<br>UNIVERSO</h1><p>Uma pequena aventura por tudo aquilo que torna nosso universo especial.</p><div id="vaga" style="height:24vh;min-height:64px"></div><small>Criado por Gabriel para Nicoly</small>',b,false);
 }
 function begin(){
  if(S.t){hide();toMap();return}
@@ -307,19 +307,21 @@ function planet(i,x,y,r,open){
  if(open){const t=T+i;R(x+Math.cos(t)*(r+6),y+Math.sin(t)*(r+6),2,2,'#fff')}
 }
 function mpos(i){
- return W>H?[W*(.1+i*.2),H*(.5+(i%2?-.12:.1))]:[W*(i%2?.72:.28),H*(.67-i*.13)];
+ return W>H?[W*(.1+i*.2),H*(.5+(i%2?-.12:.1))]:[W*(i%2?.72:.28),H-175/K-28-i*(H-175/K-82)/4];
 }
 function label(t,x,y,c){g.font='8px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(t,x+1|0,y+1|0);g.fillStyle=c||'#fff';g.fillText(t,x|0,y|0)}
 function drawMap(){
  sky('#090d2c','#241452');
  for(let i=0;i<4;i++){const a=mpos(i),b=mpos(i+1);for(let k=0;k<24;k++){const t=k/24;R(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2,2,!S.d[i]?'#555380':((k-T*8|0)%6?'#b99cff':'#fff3b0'))}}
- LV.forEach((l,i)=>{const [x,y]=mpos(i),o=unlocked(i);planet(i,x,y,i===4?15:17,o);
+ LV.forEach((l,i)=>{const [x,y]=mpos(i),o=unlocked(i);const r=W>H?(i===4?15:17):Math.round(Math.min(14,(H-175/K-82)/4*.35))-(i===4?2:0);planet(i,x,y,r,o);
   if(!o)label('?',x,y+3);if(S.d[i])star(x+15,y-16,4,'#ffd978');
-  if(i===msel)for(let k=0;k<16;k++){const t=k/16*TAU+T;R(x+Math.cos(t)*24,y+Math.sin(t)*24,1,1,'#fff')}
-  label(W>H?String(i+1):l.n,x,y+31);});
- const [x,y]=mpos(msel),k=.08;P.x+=(x+(x>W/2?-28:28)-P.x)*k;P.y+=(y-P.y)*k;
+  if(i===msel)for(let k=0;k<16;k++){const t=k/16*TAU+T;R(x+Math.cos(t)*(r+6),y+Math.sin(t)*(r+6),1,1,'#fff')}
+  label(W>H?String(i+1):l.n,x,y+(W>H?31:r+11));});
+ const [x,y]=mpos(msel),k=.08;P.x+=(x+(W>H?(x>W/2?-28:28):(x>W/2?24:-24))-P.x)*k;P.y+=(y-P.y)*k;
  astro(P.x,P.y+Math.sin(T*2)*2,0,x>P.x?1:-1,'#f58ac0',T);
- const nx=S.d.indexOf(false);if(nx>=0){const [a,b]=mpos(nx);arrow(a,b-34+Math.sin(T*6)*3,Math.PI/2);label('Toque aqui',a,Math.max(b-46,32),'#ffe3a3')}
+ const nx=S.d.indexOf(false);if(nx>=0){const [a,b]=mpos(nx),w=Math.sin(T*6)*2;
+  if(W>H){arrow(a,b-34+w,Math.PI/2);label('Toque aqui',a,Math.max(b-46,32),'#ffe3a3')}
+  else{const d=a>W/2?-1:1;arrow(a+d*(28+w),b,d>0?Math.PI:0);label('Toque aqui',a+d*62,b+3,'#ffe3a3')}}
  if(W>H)label(LV[msel].n,W/2,H*.2,'#ffe3a3');
 }
 function obstacle(o){
@@ -370,8 +372,9 @@ function drawLevel(){
 }
 function drawTitle(){
  sky('#080b28','#2a1658');
- planet(0,W*.12,H*.2,12,true);planet(1,W*.88,H*.3,16,true);planet(4,W*.5,H+10,Math.min(W,H)*.3|0,true);
- astro(W*.5,H-Math.min(W,H)*.3+1,0,1,'#f58ac0',T);
+ planet(0,W*.12,H*.2,12,true);planet(1,W*.88,H*.3,16,true);const v=mode==='title'&&$('#vaga'),q=v?v.getBoundingClientRect():{top:H*K*.3,bottom:H*K*.6,height:H*K*.3};
+ const r=Math.round(clamp((q.height/K-31)/2,6,22)),py=Math.round(q.bottom/K)-r-4;
+ planet(4,W*.5,py,r,true);astro(W*.5,py-r-9,0,1,'#f58ac0',T);
 }
 function drawFinale(){
  sky('#07082a','#35155e');
