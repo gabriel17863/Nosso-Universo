@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nosso Universo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b1030;color:#f7f1ff;font-family:"Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+button{font:inherit;color:#fff;background:#3b2a78;border:2px solid #f3b6d8;border-radius:8px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd978}
+#top{position:fixed;z-index:6;top:calc(6px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;font-size:12px}
+#hud{flex:1;text-shadow:1px 1px 0 #000}#top button{padding:6px 10px;min-width:40px;background:#1b1c52cc}
+.ctl{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom));touch-action:none}
+#pad{left:12px;display:grid;grid-template:repeat(3,50px)/repeat(3,50px)}
+#pad button,#act{padding:0;touch-action:none;background:#3b2a78bb;font-size:20px}
+#act{right:18px;bottom:calc(34px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;font-size:15px}
+#dlg{position:fixed;z-index:5;left:8px;right:8px;max-width:620px;margin:auto;bottom:calc(10px + env(safe-area-inset-bottom));min-height:120px;max-height:55%;overflow:auto;padding:16px 16px 30px;background:#10123aee;border:2px solid #f3b6d8;box-shadow:0 0 0 3px #10123a,0 0 0 4px #ffd978;border-radius:8px;font-size:17px;line-height:1.5;cursor:pointer}
+#dlg small{position:absolute;right:12px;bottom:6px;color:#ffd978}
+#ov{position:fixed;inset:0;z-index:4;overflow:auto;display:flex;padding:56px 14px 20px;text-align:center;touch-action:pan-y;animation:f .8s}
+#ov>div{margin:auto;max-width:560px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;line-height:1.55}
+#ov.box{background:#0b1030dd}
+h1{font:700 clamp(30px,10vw,58px)/1.1 Georgia,serif;text-shadow:3px 3px 0 #6c3fb0,0 0 24px #c79bff}
+h2{font:700 22px/1.35 Georgia,serif;color:#ffe3a3}
+.carta{background:#171a4cf2;border:2px solid #ffd978;border-radius:10px;padding:22px;text-align:left;font:17px/1.75 Georgia,serif;user-select:text}
+.carta p{margin-bottom:14px}
+.go{background:#a8468f;font-weight:700;padding:14px 20px;box-shadow:0 0 18px #f3b6d888}
+.hide{display:none!important}
+#act.pisca{animation:p .7s infinite alternate}
+@keyframes p{from{border-color:#ffd978;box-shadow:0 0 0 2px #ffd978}to{border-color:#fff3b0;box-shadow:0 0 0 9px #ffd97888,0 0 26px 12px #ffd978}}
+@keyframes f{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><span id="hud"></span><button id="bm" aria-label="Música">♪</button><button id="bp" aria-label="Pausar">II</button></div>
+<div id="pad" class="ctl"></div>
+<button id="act" class="ctl">Ação</button>
+<div id="dlg" class="hide"><span></span><small>toque para continuar ▸</small></div>
+<div id="ov" class="hide"><div></div></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d'),TAU=Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
+const WW=520,WH=420;
+
+/* ---------- história ---------- */
+const LV=[
+{n:'O Começo',c:['#0c1d52','#1f4f8f','#2f6fa8','#9fe8ff'],
+in:'Um pequeno planeta azul, onde duas órbitas começaram a se aproximar. Encontre as três estrelas.',
+s:[[80,100,'Algumas histórias começam pelas amizades. Gabriel era amigo de Samuel, seu melhor amigo. Nicoly era amiga da namorada de Samuel.'],[440,120,'Foi por essa conexão entre amizades que Gabriel e Nicoly foram apresentados um ao outro.'],[270,370,'E, já no primeiro dia, os dois começaram a conversar.']],
+p:[[150,300,'flor','Gabriel e Nicoly ainda não sabiam, mas uma conexão inesperada estava prestes a dar origem a algo muito especial.'],[380,280,'flor','Gabriel de um lado, Nicoly do outro, e de repente os dois sob o mesmo céu. Era só o começo.']],
+end:'Uma amizade em comum acabou conectando dois universos que ainda tinham muito a descobrir.'},
+{n:'A Descoberta',c:['#2b1050','#7a3a8f','#9457a8','#ffb6e1'],
+in:'Aqui nenhuma flor é igual à outra. É o planeta da individualidade de Nicoly.',
+s:[[430,90,'Autenticidade: desde o primeiro contato, Gabriel viu em você alguém muito original e autêntica.'],[75,210,'Personalidade: você não precisa ser igual a ninguém. Seu jeito único de ser o fez se apaixonar.'],[420,360,'Interesses: a diversidade dos seus hobbies faz o seu mundo ter muitas cores, e isso encantou Gabriel.']],
+p:[[160,120,'flor','Cada cor daqui lembra Gabriel de como o mundo de Nicoly é único. A beleza está justamente aí.'],[250,330,'flor','Nicoly, seu jeito próprio de enxergar e viver o mundo é uma das coisas que mais encantaram Gabriel.']],
+end:'Conhecer alguém tão original pode transformar a maneira como enxergamos o nosso próprio universo.'},
+{n:'Nossa Conexão',c:['#0e1748','#34409a','#4a4f9e','#ffd978'],
+in:'Luzes viajam entre um ponto e outro, como as conversas que acompanham o dia de vocês.',
+s:[[90,90,'Sinceridade: ser sincero um com o outro é muito importante para Gabriel e Nicoly.'],[445,230,'Confiança: poder dividir pensamentos e sentimentos, sabendo que existe alguém disposto a ouvir.'],[120,360,'Comunicação: conversar durante a maior parte do dia, com liberdade para dizer o que se sente.']],
+p:[[260,90,'luz','Esta luz leva um pensamento de Gabriel até Nicoly. Do outro lado, ela escuta, e a luz volta com a resposta dela.'],[350,340,'luz','“Como foi seu dia?” Entre Gabriel e Nicoly, uma pergunta pequena é uma ponte que alcança muito longe.']],
+end:'A conexão de vocês não está só nos grandes acontecimentos, mas também nas inúmeras conversas e nos pequenos momentos do cotidiano.'},
+{n:'Nossas Memórias',c:['#241452','#8a4a86','#6a4f92','#ffd978'],
+in:'Duas lembranças brilham aqui: um presente misterioso e uma árvore de Natal.',
+s:[[80,130,'A surpresa: você mostrou a Gabriel algo que estava preparando para ele, cheio de afeto e carinho.'],[450,330,'Natal: os dois ficaram animados ao perceber que começariam 2027 já juntos.'],[260,370,'Guardar momentos que mostram carinho e felicidade é uma forma de cuidar da história dos dois.']],
+p:[[130,170,'gift','Nicoly, seus pequenos gestos transmitem sentimentos enormes. Gabriel guarda com carinho a demonstração de afeto que você fez por ele.'],[410,250,'tree','Que alegria para Gabriel e Nicoly saber que 2027 começaria com os dois juntos! Um ano novo cheio de expectativa boa.']],
+end:'Algumas lembranças permanecem brilhando dentro de nós, como estrelas que continuam iluminando o céu mesmo quando a noite passa.'},
+{n:'Nosso Futuro',c:['#120b3a','#5b2a86','#48347f','#ffc4e4'],
+in:'O destino final da jornada: os desejos de Gabriel para o que ainda vem. No fim, a seta levará você ao mirante.',
+s:[[80,300,'Respeito: Gabriel deseja respeitar você sempre.'],[450,160,'Fidelidade: ele quer ser fiel a você e cuidar da confiança entre os dois.'],[300,370,'Momentos: se encontrar com frequência e viver muitas experiências juntos.']],
+p:[[150,150,'flor','Gabriel quer construir com Nicoly uma vida boa, com atitudes, um dia de cada vez.'],[380,320,'flor','Para Gabriel, cuidar da relação com Nicoly é também valorizar cada encontro.']],
+end:'As três estrelas acenderam o caminho. Siga até o mirante, no alto.'}];
+
+/* ---------- salvamento ---------- */
+const KEY='nossoUniverso1';
+const fresh=()=>({s:Array(15).fill(false),r:Array(10).fill(false),d:Array(5).fill(false),t:false,m:true,fx:true,v:.5});
+let S=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.s&&o.d)S=Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const unlocked=i=>i===0||S.d[i-1];
+
+/* ---------- áudio ---------- */
+const Au={ctx:null,mg:null,file:null,synth:false,n:0,
+start(){
+ if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume();this.apply();return}
+ const A=window.AudioContext||window.webkitAudioContext;
+ if(A){this.ctx=new A();this.mg=this.ctx.createGain();this.mg.connect(this.ctx.destination);setInterval(()=>this.tick(),900)}
+ const a=this.file=new Audio('musica.mp3');a.loop=true;
+ a.onerror=()=>{this.synth=true};
+ this.apply();
+},
+apply(){
+ if(this.mg)this.mg.gain.value=S.m?S.v:0;
+ const a=this.file;if(!a)return;a.volume=S.v;
+ if(S.m&&!this.synth&&!document.hidden){const p=a.play();if(p)p.catch(e=>{if(e.name==='NotSupportedError')this.synth=true})}else a.pause();
+},
+tone(f,d,v,out,delay=0){
+ const c=this.ctx,o=c.createOscillator(),e=c.createGain(),t=c.currentTime+delay;
+ o.type='sine';o.frequency.value=f;e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(v,t+Math.min(.4,d/3));e.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(e);e.connect(out);o.start(t);o.stop(t+d+.05);
+},
+tick(){
+ if(!this.synth||!S.m||this.ctx.state!=='running')return;
+ const k=this.n++;
+ if(k%4===0)[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]][(k/4)%4].forEach(f=>this.tone(f/2,4.2,.06,this.mg));
+ if(Math.random()<.75)this.tone([440,523.3,587.3,659.3,784,880][Math.random()*6|0],1.8,.05,this.mg,Math.random()*.4);
+},
+fx(k){
+ if(!S.fx||!this.ctx)return;
+ ({star:[784,988,1319],unlock:[523,659,784,1047],ok:[660]})[k].forEach((f,i)=>this.tone(f,.5,.09*S.v*2,this.ctx.destination,i*.09));
+}};
+
+/* ---------- tela e estado ---------- */
+let W,H,K,mode='title',L=0,T=0,msel=0,obs=[],parts=[],fin=0,ctlH=170,last=0;
+const P={x:260,y:220,vx:0,vy:0,dir:1,walk:0},cam={x:0,y:0};
+function resize(){
+ const w=innerWidth||320,h=innerHeight||480;
+ K=clamp(Math.floor(Math.min(w,h)/180),2,5);
+ W=cv.width=Math.ceil(w/K);H=cv.height=Math.ceil(h/K);g.imageSmoothingEnabled=false;
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- interface e diálogos ---------- */
+const D={q:[],i:0,done:null,on:false};
+function say(lines,done){D.q=[].concat(lines);D.done=done;D.i=0;D.on=true;$('#dlg').classList.remove('hide');stop();ui()}
+function next(){
+ const t=D.q[0];
+ if(D.i<t.length){D.i=t.length;$('#dlg span').textContent=t;return}
+ D.q.shift();D.i=0;
+ if(!D.q.length){D.on=false;$('#dlg').classList.add('hide');const f=D.done;D.done=null;ui();if(f)f()}
+}
+$('#dlg').onclick=next;
+const ovOpen=()=>!$('#ov').classList.contains('hide');
+function show(html,btns=[],box=true){
+ const o=$('#ov'),d=o.firstChild;d.innerHTML=html;
+ btns.forEach(([l,f,c])=>{const b=document.createElement('button');b.textContent=l;b.className=c||'';b.onclick=()=>{Au.start();Au.fx('ok');f()};d.appendChild(b)});
+ o.className=box?'box':'';o.style.animation='none';o.offsetWidth;o.style.animation='';o.scrollTop=0;stop();ui();
+}
+function hide(){$('#ov').className='hide';ui()}
+function ui(){
+ const play=(mode==='map'||mode==='level')&&!D.on&&!ovOpen();
+ $('#pad').classList.toggle('hide',!play);$('#act').classList.toggle('hide',!play);
+ $('#bp').classList.toggle('hide',mode!=='map'&&mode!=='level');
+ $('#hud').textContent=mode==='title'?'':`Planetas ${S.d.filter(Boolean).length}/5  ★ ${S.s.filter(Boolean).length}/15`;
+ $('#bm').style.opacity=S.m?1:.4;
+}
+function confirmReset(back){
+ show('<h2>Apagar todo o progresso?</h2><p>As estrelas e os planetas voltarão ao começo.</p>',[['Cancelar',back],['Sim, apagar',()=>{const v=S.v,m=S.m;S=fresh();S.v=v;S.m=m;save();title()}]]);
+}
+function title(){
+ mode='title';
+ const b=[[S.t?'CONTINUAR NOSSA AVENTURA':'COMEÇAR NOSSA AVENTURA',begin,'go']];
+ if(S.t)b.push(['Reiniciar progresso',()=>confirmReset(title)]);
+ show('<h1>NOSSO<br>UNIVERSO</h1><p>Uma pequena aventura por tudo aquilo que torna nosso universo especial.</p><div style="height:22vh"></div><small>Criado por Gabriel para Nicoly</small>',b,false);
+}
+function begin(){
+ if(S.t){hide();toMap();return}
+ mode='story';hide();
+ say(['Em algum lugar do universo existem cinco planetas especiais esperando para serem explorados.','Cada um guarda uma parte de uma história.','Vista seu traje, astronauta. Essa história também é sua.'],()=>{
+  toMap();
+  show('<h2>Como explorar</h2><p>Para andar, segure os botões ◀ ▲ ▼ ▶ no canto de baixo da tela.</p><p>Siga a seta dourada: ela leva você a cada mensagem e estrela. É só encostar nelas.</p><p>Toque na caixa de texto para continuar.</p><p><b>O botão “Ação”:</b> quando ele piscar em amarelo, toque nele. Isso acontece no mapa, para entrar em um planeta, e no mirante, no fim da jornada.</p>',[['Entendi',()=>{S.t=true;save();hide()},'go']]);
+ });
+}
+function pause(){
+ if(D.on||ovOpen()||(mode!=='map'&&mode!=='level'))return;
+ const b=[['Continuar',hide,'go'],['Efeitos sonoros: '+(S.fx?'ligados':'desligados'),()=>{S.fx=!S.fx;save();hide();pause()}]];
+ if(mode==='level')b.push(['Voltar ao mapa',()=>{hide();toMap()}]);
+ b.push(['Início',title],['Reiniciar progresso',()=>confirmReset(()=>{hide();pause()})]);
+ show('<h2>Pausa</h2><label>Volume <input id="vol" type="range" min="0" max="1" step=".05"></label>',b);
+ const r=$('#vol');r.value=S.v;r.oninput=()=>{S.v=+r.value;save();Au.apply()};
+}
+$('#bp').onclick=pause;
+$('#bm').onclick=()=>{S.m=!S.m;save();Au.start();ui()};
+
+/* ---------- fases ---------- */
+function toMap(){mode='map';msel=S.d.indexOf(false);if(msel<0)msel=4;const p=mpos(msel);P.x=p[0];P.y=p[1];ui()}
+function choose(i){
+ msel=i;
+ if(!unlocked(i)){say('Este planeta ainda não foi descoberto. Conclua o anterior primeiro.');return}
+ show(`<h2>Planeta ${i+1}<br>${LV[i].n}</h2><p>${LV[i].in}</p>`,[['Explorar',()=>{hide();enter(i)},'go'],['Voltar',hide]]);
+}
+function enter(i){
+ L=i;mode='level';P.x=260;P.y=230;P.vx=P.vy=0;parts=[];obs=[];
+ let r=i*97+13;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+ const keep=[...LV[i].s,...LV[i].p,[260,230],[260,70],[260,120]];
+ for(let n=0;n<600&&obs.length<24;n++){
+  const x=30+rnd()*460,y=60+rnd()*330;
+  if(keep.every(k=>dist(x,y,k[0],k[1])>46)&&obs.every(o=>dist(x,y,o.x,o.y)>48))obs.push({x,y,k:rnd()});
+ }
+ cam.x=P.x-W/2;cam.y=P.y-H*.42;ui();
+ check();
+}
+const count=()=>S.s.slice(L*3,L*3+3).filter(Boolean).length;
+const todo=()=>{const l=LV[L],s=j=>({x:l.s[j][0],y:l.s[j][1],ok:S.s[L*3+j]}),p=j=>({x:l.p[j][0],y:l.p[j][1],ok:S.r[L*2+j]});return[p(0),s(0),p(1),s(1),s(2)]};
+const complete=()=>todo().every(i=>i.ok);
+const target=()=>todo().find(i=>!i.ok)||(L===4?{x:260,y:70,top:true}:null);
+const check=()=>{if(!S.d[L]&&complete())finishStars()};
+function read(p){const j=LV[L].p.indexOf(p);Au.fx('ok');burst(p[0],p[1]);say(p[3],()=>{S.r[L*2+j]=true;save();check()})}
+function finishStars(){
+ say(LV[L].end,()=>{
+  if(L===4)return;
+  S.d[L]=true;save();Au.fx('unlock');
+  show(`<h2>★ ${LV[L].n} concluído</h2><p>Um novo planeta se iluminou no mapa.</p>`,[['Ir ao mapa',()=>{hide();toMap()},'go']]);
+ });
+}
+function collect(j){
+ S.s[L*3+j]=true;save();Au.fx('star');burst(LV[L].s[j][0],LV[L].s[j][1]);ui();
+ say(LV[L].s[j][2],check);
+}
+function burst(x,y){for(let i=0;i<24&&parts.length<60;i++){const a=i/24*TAU,v=20+Math.random()*30;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1.2})}}
+function near(){
+ if(mode!=='level')return null;
+ if(L===4&&complete()&&dist(P.x,P.y,260,70)<30)return'top';
+ return LV[L].p.find(p=>dist(P.x,P.y,p[0],p[1])<30);
+}
+function action(){
+ if(D.on){next();return}
+ if(ovOpen())return;
+ if(mode==='map'){choose(msel);return}
+ const n=near();
+ if(n==='top')finale();else if(n)read(n);
+}
+
+/* ---------- final ---------- */
+function finale(){S.d[4]=true;save();mode='finale';fin=0;Au.fx('unlock');ui()}
+function letter(){
+ mode='letter';
+ show(`<h2>ENTRE BILHÕES DE ESTRELAS, FOI VOCÊ QUE TORNOU MEU UNIVERSO ESPECIAL.</h2><div class="carta">
+<p>Nicoly,</p>
+<p>Foi de um jeito inesperado que nossos caminhos se cruzaram: eu, amigo do Samuel; você, amiga da namorada dele. Fomos apresentados e, já no primeiro dia, começamos a conversar.</p>
+<p>Desde o primeiro contato, vi em você alguém muito original e autêntica. Me apaixonei pelo seu jeito único de ser e pela variedade dos seus hobbies. Você não precisa ser igual a ninguém.</p>
+<p>Valorizo demais a nossa sinceridade, poder dividir o que pensamos e sentimos, e passar boa parte do dia conversando.</p>
+<p>Guardo com carinho a surpresa que você me mostrou enquanto a preparava, e a nossa animação naquele Natal ao perceber que começaríamos 2027 juntos.</p>
+<p>O que eu desejo para nós é simples e importante: respeitar você sempre, ser fiel, te encontrar com frequência e construir com você uma vida boa.</p>
+<p>Nossa história continua, e ainda temos muitos mundos para descobrir juntos.</p>
+<p>Com carinho, Gabriel.</p><p><small>Criado por Gabriel para Nicoly</small></p></div>`,[['Voltar ao mapa',()=>{hide();toMap()}],['Reiniciar experiência',()=>confirmReset(letter)]]);
+}
+
+/* ---------- controles ---------- */
+const keys=new Set(),stop=()=>{keys.clear();P.vx=P.vy=0};
+const KM={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'u',w:'u',arrowdown:'d',s:'d'};
+function press(d){
+ if(mode==='map'){msel=clamp(msel+(d==='r'||d==='u'?1:-1),0,4);return}
+ keys.add(d);
+}
+[['u','▲',2,1],['l','◀',1,2],['r','▶',3,2],['d','▼',2,3]].forEach(([d,t,c,r])=>{
+ const b=document.createElement('button');b.textContent=t;b.style.gridArea=r+'/'+c;$('#pad').appendChild(b);
+ b.onpointerdown=e=>{e.preventDefault();Au.start();press(d)};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(d);
+});
+$('#act').onpointerdown=e=>{e.preventDefault();Au.start();action()};
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(k==='escape'||k==='p'){pause();return}
+ if(ovOpen())return;
+ Au.start();
+ if(KM[k]){e.preventDefault();if(!D.on&&!(e.repeat&&mode==='map'))press(KM[k])}
+ else if(k===' '||k==='e'||k==='enter'){e.preventDefault();if(!e.repeat)action()}
+});
+addEventListener('keyup',e=>keys.delete(KM[e.key.toLowerCase()]));
+addEventListener('blur',stop);
+cv.addEventListener('pointerdown',e=>{
+ window.focus();Au.start();
+ if(mode!=='map'||D.on||ovOpen())return;
+ for(let i=0;i<5;i++){const p=mpos(i);if(dist(e.clientX/K,e.clientY/K,p[0],p[1])<26)choose(i)}
+});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{
+ stop();last=0;
+ if(document.hidden){if(Au.ctx)Au.ctx.suspend();if(Au.file)Au.file.pause()}
+ else if(Au.ctx){Au.ctx.resume();Au.apply()}
+});
+
+/* ---------- desenho ---------- */
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+function disc(x,y,r,c,shade){
+ for(let j=-r;j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j));R(x-w,y+j,w*2+1,1,c);if(shade&&w>2)R(x+w*.35,y+j,Math.ceil(w*.65),1,'#0b103055')}
+}
+function star(x,y,r,c){R(x-r,y,r*2+1,1,c);R(x,y-r,1,r*2+1,c);R(x-1,y-1,3,3,c)}
+const stars=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()]);
+function sky(a,b){
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ [[.2,.3,'#8a4fd055'],[.85,.65,'#e877b633']].forEach(([x,y,c])=>{gr=g.createRadialGradient(x*W,y*H,0,x*W,y*H,W*.6);gr.addColorStop(0,c);gr.addColorStop(1,'#0000');g.fillStyle=gr;g.fillRect(0,0,W,H)});
+ stars.forEach(([x,y,z])=>{const c=Math.sin(T*2+z*20)>.6?'#fff':'#a9a6e0';if(z>.93)star(x*W,y*H,2,c);else R(x*W,y*H,1,1,c)});
+ const s=T%7;if(s<.8)for(let i=0;i<14;i++)R(W*.8-s*W*.6+i*2,H*.1+s*H*.3-i,1,1,i<4?'#fff':'#fff6');
+}
+function astro(x,y,walk,dir,suit,t){
+ const s=walk?Math.round(Math.sin(walk)*2):0,b=walk?0:Math.round(Math.sin(t*3)*.6);
+ R(x-6,y+8,13,2,'#0004');
+ R(x-4,y+2+Math.min(0,s),3,6,'#fff');R(x+2,y+2+Math.min(0,-s),3,6,'#fff');
+ R(x-4,y+7+Math.min(0,s),3,2,suit);R(x+2,y+7+Math.min(0,-s),3,2,suit);
+ R(x-dir*7-1,y-5+b,4,8,'#8c86c4');
+ R(x-5,y-5+b,11,8,'#f4f0ff');R(x-7,y-4+b+s,2,6,suit);R(x+6,y-4+b-s,2,6,suit);R(x-2,y-2+b,5,3,suit);
+ disc(x,y-10+b,7,'#cfefff');disc(x+dir,y-10+b,5,'#5a3425');R(x-3+dir*2,y-10+b,7,5,'#ffd2b8');
+ R(x-1+dir*2,y-9+b,1,2,'#23152e');R(x+2+dir*2,y-9+b,1,2,'#23152e');R(x-4,y-15+b,3,2,'#fff');R(x+3,y-16+b,2,2,suit);
+}
+const PC=[['#3f8fe0','#8fe0b0'],['#d86fc0','#ffd0ef'],['#5560c8','#ffd978'],['#d89a62','#ff9ec4'],['#8b4fd0','#ffc4e4']];
+function planet(i,x,y,r,open){
+ const [a,b]=open?PC[i]:['#4b4a78','#76739f'];
+ disc(x,y,r+3,open?a+'44':'#8884');disc(x,y,r,a);
+ R(x-r*.6,y-r*.4,r*.7|0,3,b);R(x-r*.2,y+r*.15,r*.8|0,4,b);R(x-r*.5,y+r*.55,r*.5|0,2,b);
+ disc(x,y,r,'#0000',true);
+ if(i===4)for(let k=0;k<60;k++){const t=k/60*TAU;if(Math.sin(t)>-.5)R(x+Math.cos(t)*r*1.7,y+Math.sin(t)*r*.45,2,1,open?'#ffd978':'#999')}
+ if(open){const t=T+i;R(x+Math.cos(t)*(r+6),y+Math.sin(t)*(r+6),2,2,'#fff')}
+}
+function mpos(i){
+ return W>H?[W*(.1+i*.2),H*(.5+(i%2?-.12:.1))]:[W*(i%2?.72:.28),H*(.67-i*.13)];
+}
+function label(t,x,y,c){g.font='8px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(t,x+1|0,y+1|0);g.fillStyle=c||'#fff';g.fillText(t,x|0,y|0)}
+function drawMap(){
+ sky('#090d2c','#241452');
+ for(let i=0;i<4;i++){const a=mpos(i),b=mpos(i+1);for(let k=0;k<24;k++){const t=k/24;R(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2,2,!S.d[i]?'#555380':((k-T*8|0)%6?'#b99cff':'#fff3b0'))}}
+ LV.forEach((l,i)=>{const [x,y]=mpos(i),o=unlocked(i);planet(i,x,y,i===4?15:17,o);
+  if(!o)label('?',x,y+3);if(S.d[i])star(x+15,y-16,4,'#ffd978');
+  if(i===msel)for(let k=0;k<16;k++){const t=k/16*TAU+T;R(x+Math.cos(t)*24,y+Math.sin(t)*24,1,1,'#fff')}
+  label(W>H?String(i+1):l.n,x,y+31);});
+ const [x,y]=mpos(msel),k=.08;P.x+=(x+(x>W/2?-28:28)-P.x)*k;P.y+=(y-P.y)*k;
+ astro(P.x,P.y+Math.sin(T*2)*2,0,x>P.x?1:-1,'#f58ac0',T);
+ const nx=S.d.indexOf(false);if(nx>=0){const [a,b]=mpos(nx);arrow(a,b-34+Math.sin(T*6)*3,Math.PI/2);label('Toque aqui',a,Math.max(b-46,32),'#ffe3a3')}
+ if(W>H)label(LV[msel].n,W/2,H*.2,'#ffe3a3');
+}
+function obstacle(o){
+ const c=LV[L].c[3],x=o.x,y=o.y;R(x-8,y+5,17,3,'#0004');
+ if(o.k<.6){R(x-2,y-8,4,15,'#5b3a5e');disc(x,y-13,9,['#3fae9a','#c45fb4','#6675d6','#d98a70','#9a62d8'][L],true);R(x-4,y-17,2,2,c);R(x+3,y-11,2,2,c)}
+ else{disc(x,y,6,'#77709f',true);R(x-3,y-4,3,2,'#c9c3ee')}
+}
+function thing(p){
+ const x=p[0],y=p[1],k=p[2],b=Math.sin(T*3+x)*2;
+ if(k==='gift'){R(x-8,y-6,17,14,'#e56aa8');R(x-1,y-6,3,14,'#ffd978');R(x-9,y-8,19,4,'#ff8fc4');R(x-5,y-12,11,3,'#ffd978')}
+ else if(k==='tree'){for(let i=0;i<4;i++)for(let j=0;j<6;j++){const w=4+j*2+i*4;R(x-w/2,y-34+i*9+j*1.6,w,2,'#2f9a77')}R(x-2,y+6,5,6,'#7a4a3a');
+  for(let i=0;i<10;i++)R(x+Math.sin(i*7)*(3+i),y-28+i*3.4,2,2,['#ff6fa8','#ffd978','#7fd8ff'][(i+(T*3|0))%3]);star(x,y-37,4,'#ffd978')}
+ else if(k==='luz'){R(x-1,y-4,3,12,'#9d92d8');disc(x,y-8+b,4,'#ffd978')}
+ else{R(x,y,1,8,'#4fbf8f');[[0,-4],[4,0],[-4,0],[0,4]].forEach(([i,j])=>disc(x+i,y+j+b,2,LV[L].c[3]));R(x-1,y-1+b,3,3,'#fff3b0')}
+ label('!',x,y-(k==='tree'?44:18)+b,'#ffe3a3');
+}
+function arrow(x,y,a){
+ g.save();g.translate(Math.round(x),Math.round(y));g.rotate(a);
+ const f=(c,d)=>{g.fillStyle=c;g.beginPath();g.moveTo(9+d,0);g.lineTo(-1,-7-d);g.lineTo(-1,-3-d);g.lineTo(-8-d,-3-d);g.lineTo(-8-d,3+d);g.lineTo(-1,3+d);g.lineTo(-1,7+d);g.fill()};
+ f('#10123a',2);f('#ffd978',0);g.restore();
+}
+function guide(){
+ const t=target();if(!t)return;
+ const b=Math.sin(T*6)*3,d=dist(P.x,P.y,t.x,t.y);
+ arrow(t.x,t.y-(t.top?36:56)+b,Math.PI/2);
+ if(d>40){const a=Math.atan2(t.y-P.y,t.x-P.x),r=28+b;arrow(P.x+Math.cos(a)*r,P.y-6+Math.sin(a)*r,a)}
+}
+function drawLevel(){
+ const c=LV[L].c;sky(c[0],c[1]);
+ g.save();g.translate(-Math.round(cam.x),-Math.round(cam.y));
+ for(let x=0;x<WW;x+=4){const h=26+Math.abs((x%140)-70)*.5;R(x,50-h,4,h,'#2b2466aa')}
+ R(0,40,WW,WH-40,c[2]);R(0,40,WW,3,c[3]);R(0,WH-4,WW,4,c[3]);
+ for(let i=0;i<150;i++){const x=(i*137)%WW,y=48+(i*89)%(WH-58);R(x,y,2,1,i%5?'#ffffff33':c[3])}
+ if(L===2){const a=[...LV[2].s,...LV[2].p];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];for(let k=0;k<30;k++){const t=k/30;R(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,2,2,(k-T*10|0)%10?'#b9b4ff55':'#ffd978')}}}
+ if(L===3){R(340,190,150,4,'#ffffff55');for(let i=0;i<30;i++)R(300+(i*47)%200+Math.sin(T+i)*5,60+(i*31+T*16)%340,2,2,'#fff')}
+ if(L===4){disc(440,62,18,'#c58cff',true);for(let k=0;k<40;k++){const t=k/40*TAU;R(440+Math.cos(t)*30,62+Math.sin(t)*7,2,1,'#ffd978')}
+  disc(260,84,26,'#6d55a8');label('mirante',260,58,'#ffe3a3');if(complete()){star(260,70,5,'#fff3b0');label('!',260,46,'#fff')}}
+ const list=obs.map(o=>[o.y,()=>obstacle(o)]);
+ LV[L].p.forEach(p=>list.push([p[1],()=>thing(p)]));
+ LV[L].s.forEach((s,j)=>{if(!S.s[L*3+j])list.push([s[1],()=>{const y=s[1]+Math.sin(T*3+j)*3;disc(s[0],y,9,'#ffd97833');star(s[0],y,6,'#ffd978');R(s[0]-1,y-1,2,2,'#fff')}])});
+ list.push([P.y,()=>astro(P.x,P.y,P.walk,P.dir,'#f58ac0',T)]);
+ list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
+ parts.forEach(p=>R(p.x,p.y,2,2,p.l>.6?'#fff':'#ffd978'));
+ guide();
+ g.restore();
+ const n=todo().filter(i=>i.ok).length;
+ label(n<5?`Siga a seta: ${n}/5`:L===4?'Siga a seta até o mirante':'Tudo descoberto!',W/2,Math.ceil(44/K)+8,'#ffe3a3');
+}
+function drawTitle(){
+ sky('#080b28','#2a1658');
+ planet(0,W*.12,H*.2,12,true);planet(1,W*.88,H*.3,16,true);planet(4,W*.5,H+10,Math.min(W,H)*.3|0,true);
+ astro(W*.5,H-Math.min(W,H)*.3+1,0,1,'#f58ac0',T);
+}
+function drawFinale(){
+ sky('#07082a','#35155e');
+ const z=2-clamp((fin-2)/5,0,1),base=H*.82;
+ for(let i=0;i<260;i++){const r=i*.35,a=i*.5+T*.05;R(W/2+Math.cos(a)*r,H*.36+Math.sin(a)*r*.4,1,1,i%3?'#c79bff':'#ffc4e4')}
+ for(let i=0;i<5;i++)planet(i,W*(.12+i*.19),H*(.6+(i%2)*.05),6,true);
+ const n=clamp((fin-5)*2.5,0,15),sc=Math.min(W/44,H/90);
+ const pt=i=>{const t=i/15*TAU;return[W/2+16*Math.sin(t)**3*sc,H*.32-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*sc]};
+ for(let i=0;i<n;i++){const [x,y]=pt(i);if(i){const [a,b]=pt(i-1);for(let k=0;k<14;k++)R(a+(x-a)*k/14,b+(y-b)*k/14,1,1,'#fff3b0')}
+  if(i===14){const [a,b]=pt(0);for(let k=0;k<14;k++)R(a+(x-a)*k/14,b+(y-b)*k/14,1,1,'#fff3b0')}star(x,y,3,PC[i/3|0][1])}
+ g.save();g.translate(W/2,base);g.scale(z,z);
+ disc(0,70,62,'#4a327e');
+ const w=clamp(fin/3,0,1);
+ astro(-50+w*40,2,w<1?fin*10:0,1,'#f58ac0',T);astro(10,2,0,-1,'#5aa8f0',T);
+ g.restore();
+ if(fin>9)label('A história continua...',W/2,H*.12,'#ffe3a3');
+ if(fin>13)letter();
+}
+
+/* ---------- ciclo principal ---------- */
+function update(dt){
+ if(D.on&&D.i<D.q[0].length){D.i=Math.min(D.q[0].length,D.i+dt*45);$('#dlg span').textContent=D.q[0].slice(0,D.i|0)}
+ if(ovOpen())return;
+ if(mode==='finale')fin+=dt;
+ parts=parts.filter(p=>(p.l-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+ $('#act').classList.toggle('pisca',mode==='map'?msel===S.d.indexOf(false):near()==='top');
+ if(mode!=='level')return;
+ if(!D.on){
+  let x=keys.has('r')-keys.has('l'),y=keys.has('d')-keys.has('u');const m=Math.hypot(x,y)||1,a=Math.min(1,dt*10);
+  P.vx+=(x/m*85-P.vx)*a;P.vy+=(y/m*85-P.vy)*a;
+  if(x)P.dir=x;
+  const nx=clamp(P.x+P.vx*dt,10,WW-10),ny=clamp(P.y+P.vy*dt,52,WH-12);
+  P.x=nx;P.y=ny;
+  P.walk=x||y?P.walk+dt*11:0;
+  const j=LV[L].s.findIndex((s,j)=>!S.s[L*3+j]&&dist(P.x,P.y,s[0],s[1])<18);
+  if(j>=0)collect(j);
+  else{const p=LV[L].p.find((p,i)=>!S.r[L*2+i]&&dist(P.x,P.y,p[0],p[1])<24);if(p)read(p)}
+ }
+ const tx=W>WW?(WW-W)/2:clamp(P.x-W/2,0,WW-W),ty=clamp(P.y-H*.42,-40,Math.max(-40,WH-H+ctlH/K)),k=1-Math.exp(-dt*6);
+ cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+}
+function frame(t){
+ const dt=last?Math.min(.05,(t-last)/1000):0;last=t;T+=dt;
+ update(dt);
+ if(mode==='title'||mode==='story')drawTitle();else if(mode==='map')drawMap();else if(mode==='level')drawLevel();else if(mode==='finale')drawFinale();else sky('#07082a','#35155e');
+ requestAnimationFrame(frame);
+}
+title();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
